@@ -49,6 +49,31 @@ describe("App", () => {
     vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
   });
 
+  it("ドライブ上の更新日時ではなく書き出し日順で試聴版を表示する", async () => {
+    const older = {
+      ...folderOneTrack,
+      name: "1201 旧版｜テスト曲.mp3",
+      modifiedTime: "2026-12-16T03:53:00Z",
+    };
+    const latest = {
+      ...folderOneTrack,
+      id: "latest",
+      name: "1214 新版｜テスト曲.mp3",
+      modifiedTime: "2026-12-15T10:00:00Z",
+    };
+    mockedFetch.mockImplementation(async (input) => {
+      const query = new URL(String(input)).searchParams.get("q") ?? "";
+      return Response.json({ files: query.includes("'folder-one'") ? [older, latest] : [] });
+    });
+
+    render(<App />);
+
+    const newerTitle = await screen.findByText(latest.name);
+    const olderTitle = screen.getByText(older.name);
+    expect(newerTitle.compareDocumentPosition(olderTitle) & Node.DOCUMENT_POSITION_FOLLOWING)
+      .toBeTruthy();
+  });
+
   it("再生中にフォルダのプルダウンを変更しても音楽を停止しない", async () => {
     mockedFetch.mockImplementation(async (input) => {
       const url = String(input);

@@ -34,6 +34,7 @@ import { type DriveFile, type FolderOption } from "./types";
 import { getCachedMusicFiles, cacheMusicFiles } from "./utils/cache";
 import { GoogleApiError, googleApiBlob, googleApiJson } from "./utils/googleApi";
 import { logger } from "./utils/logger";
+import { sortTracksByExportDate } from "./utils/trackOrder";
 import { publishRealtimeSync, subscribeRealtimeSync } from "./utils/realtimeSync";
 import {
   ALL_FOLDERS_OPTION,
@@ -366,13 +367,8 @@ function App() {
           failedFolders.push(folder.name);
         }
       }
-      // 最終更新日時で降順にソート（新しいものが先頭）
-      allFiles.sort(
-        (a, b) => new Date(b.modifiedTime).getTime() - new Date(a.modifiedTime).getTime(),
-      );
-
       logger.debug(`[fetchMusicFiles] Total fetched music files: ${allFiles.length}`);
-      setAllFetchedMusicFiles(allFiles); // 全ての音楽ファイルをstateに保存
+      setAllFetchedMusicFiles(sortTracksByExportDate(allFiles));
 
       if (failedFolders.length > 0) {
         setErrorMessage(
